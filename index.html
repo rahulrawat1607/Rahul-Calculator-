@@ -1,0 +1,530 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title> SIMRAN CALCULATOR </title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #eef2f7;
+    padding: 25px;
+    color: #222;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+header h1 {
+    color: #2563eb;
+    margin-bottom: 8px;
+}
+
+.container {
+    max-width: 950px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.card {
+    background: white;
+    padding: 22px;
+    border-radius: 16px;
+    box-shadow: 0 4px 18px #00000012;
+}
+
+.display {
+    width: 100%;
+    height: 75px;
+    font-size: 28px;
+    text-align: right;
+    padding: 15px;
+    border: 2px solid #ddd;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    background: #f8fafc;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+button {
+    padding: 18px 8px;
+    border: none;
+    border-radius: 9px;
+    font-size: 19px;
+    cursor: pointer;
+    background: #e5e7eb;
+    transition: 0.2s;
+}
+
+button:hover {
+    opacity: 0.8;
+}
+
+.operator {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.equal {
+    background: #2563eb;
+    color: white;
+}
+
+.clear {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.history-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    gap: 10px;
+}
+
+.history-title button {
+    font-size: 13px;
+    padding: 9px;
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.history-item {
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 13px;
+    margin-bottom: 10px;
+    cursor: pointer;
+}
+
+.history-item:hover {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+
+.history-item .expression {
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+.history-item .answer {
+    font-size: 20px;
+    font-weight: bold;
+    color: #2563eb;
+}
+
+.history-item .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.history-item .actions button {
+    font-size: 12px;
+    padding: 7px 12px;
+}
+
+.edit-btn {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.delete-btn {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.empty {
+    text-align: center;
+    color: #888;
+    padding: 40px 10px;
+}
+
+.note {
+    text-align: center;
+    margin-top: 20px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+@media(max-width: 700px) {
+    body {
+        padding: 12px;
+    }
+
+    .container {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1> SIMRAN CALCULATOR </h1>
+    <p>Calculate, save and edit your previous calculations.</p>
+</header>
+
+<div class="container">
+
+    <!-- CALCULATOR -->
+    <div class="card">
+
+        <h2 style="margin-bottom:15px">Calculator</h2>
+
+        <input
+            type="text"
+            class="display"
+            id="display"
+            placeholder="0"
+            readonly
+        >
+
+        <div class="buttons">
+
+            <button class="clear" onclick="clearDisplay()">AC</button>
+            <button onclick="backspace()">⌫</button>
+            <button class="operator" onclick="append('%')">%</button>
+            <button class="operator" onclick="append('/')">÷</button>
+
+            <button onclick="append('7')">7</button>
+            <button onclick="append('8')">8</button>
+            <button onclick="append('9')">9</button>
+            <button class="operator" onclick="append('*')">×</button>
+
+            <button onclick="append('4')">4</button>
+            <button onclick="append('5')">5</button>
+            <button onclick="append('6')">6</button>
+            <button class="operator" onclick="append('-')">−</button>
+
+            <button onclick="append('1')">1</button>
+            <button onclick="append('2')">2</button>
+            <button onclick="append('3')">3</button>
+            <button class="operator" onclick="append('+')">+</button>
+
+            <button onclick="append('00')">00</button>
+            <button onclick="append('0')">0</button>
+            <button onclick="append('.')">.</button>
+            <button class="equal" onclick="calculate()">=</button>
+
+        </div>
+
+        <p class="note">Your calculations are automatically saved.</p>
+
+    </div>
+
+    <!-- HISTORY -->
+    <div class="card">
+
+        <div class="history-title">
+            <h2>Calculation History</h2>
+            <button onclick="clearHistory()">Clear All</button>
+        </div>
+
+        <div id="history"></div>
+
+    </div>
+
+</div>
+
+<script>
+
+const display = document.getElementById("display");
+const historyBox = document.getElementById("history");
+
+let history = JSON.parse(
+    localStorage.getItem("happyLifeHistory") || "[]"
+);
+
+let editingId = null;
+
+// Add numbers and operators
+function append(value) {
+    display.value += value;
+}
+
+// Clear calculator
+function clearDisplay() {
+    display.value = "";
+    editingId = null;
+}
+
+// Delete last character
+function backspace() {
+    display.value = display.value.slice(0, -1);
+}
+
+// Safe mathematical expression parser
+function evaluateExpression(expression) {
+
+    const tokens = expression.match(
+        /\d*\.?\d+|[()+\-*/%]/g
+    );
+
+    if (!tokens || tokens.join("") !== expression.replace(/\s/g, "")) {
+        throw new Error("Invalid expression");
+    }
+
+    let pos = 0;
+
+    function factor() {
+        let token = tokens[pos];
+
+        if (token === "+" || token === "-") {
+            pos++;
+            let value = factor();
+            return token === "-" ? -value : value;
+        }
+
+        if (token === "(") {
+            pos++;
+            let value = addSubtract();
+
+            if (tokens[pos] !== ")") {
+                throw new Error("Missing bracket");
+            }
+
+            pos++;
+            return value;
+        }
+
+        if (!token || !/^\d*\.?\d+$/.test(token)) {
+            throw new Error("Invalid number");
+        }
+
+        pos++;
+        return Number(token);
+    }
+
+    function multiplyDivide() {
+        let value = factor();
+
+        while (tokens[pos] === "*" ||
+               tokens[pos] === "/" ||
+               tokens[pos] === "%") {
+
+            let op = tokens[pos++];
+            let next = factor();
+
+            if (op === "*") value *= next;
+            if (op === "/") value /= next;
+            if (op === "%") value %= next;
+        }
+
+        return value;
+    }
+
+    function addSubtract() {
+        let value = multiplyDivide();
+
+        while (tokens[pos] === "+" ||
+               tokens[pos] === "-") {
+
+            let op = tokens[pos++];
+            let next = multiplyDivide();
+
+            if (op === "+") value += next;
+            if (op === "-") value -= next;
+        }
+
+        return value;
+    }
+
+    let result = addSubtract();
+
+    if (pos !== tokens.length || !Number.isFinite(result)) {
+        throw new Error("Invalid calculation");
+    }
+
+    return result;
+}
+
+// Calculate and save
+function calculate() {
+
+    let expression = display.value;
+
+    if (!expression.trim()) return;
+
+    try {
+
+        let result = evaluateExpression(expression);
+
+        let formatted = Number(result.toPrecision(12));
+
+        if (editingId !== null) {
+
+            // Update existing calculation
+            let item = history.find(
+                h => h.id === editingId
+            );
+
+            if (item) {
+                item.expression = expression;
+                item.result = formatted;
+                item.date = new Date().toLocaleString();
+            }
+
+            editingId = null;
+
+        } else {
+
+            // Save new calculation
+            history.unshift({
+                id: Date.now() + Math.random(),
+                expression: expression,
+                result: formatted,
+                date: new Date().toLocaleString()
+            });
+
+        }
+
+        display.value = formatted;
+        saveHistory();
+
+    } catch (error) {
+
+        alert("Invalid calculation. Please check your numbers.");
+
+    }
+
+}
+
+// Save history in browser
+function saveHistory() {
+
+    localStorage.setItem(
+        "happyLifeHistory",
+        JSON.stringify(history)
+    );
+
+    showHistory();
+
+}
+
+// Show previous calculations
+function showHistory() {
+
+    historyBox.innerHTML = "";
+
+    if (history.length === 0) {
+
+        historyBox.innerHTML =
+            '<div class="empty">No calculation history yet.</div>';
+
+        return;
+    }
+
+    history.forEach(item => {
+
+        let div = document.createElement("div");
+        div.className = "history-item";
+
+        let expression = document.createElement("div");
+        expression.className = "expression";
+        expression.textContent = item.expression;
+
+        let answer = document.createElement("div");
+        answer.className = "answer";
+        answer.textContent = "= " + item.result;
+
+        let date = document.createElement("small");
+        date.textContent = item.date;
+
+        let actions = document.createElement("div");
+        actions.className = "actions";
+
+        let editButton = document.createElement("button");
+        editButton.className = "edit-btn";
+        editButton.textContent = "Edit";
+        editButton.onclick = () => editCalculation(item.id);
+
+        let deleteButton = document.createElement("button");
+        deleteButton.className = "delete-btn";
+        deleteButton.textContent = "Delete";
+        deleteButton.onclick = () => deleteCalculation(item.id);
+
+        actions.append(editButton, deleteButton);
+
+        div.append(expression, answer, date, actions);
+
+        historyBox.appendChild(div);
+
+    });
+
+}
+
+// Edit previous calculation
+function editCalculation(id) {
+
+    let item = history.find(h => h.id === id);
+
+    if (!item) return;
+
+    display.value = item.expression;
+    editingId = id;
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+
+}
+
+// Delete one history entry
+function deleteCalculation(id) {
+
+    if (!confirm("Delete this calculation?")) return;
+
+    history = history.filter(h => h.id !== id);
+
+    if (editingId === id) {
+        editingId = null;
+        display.value = "";
+    }
+
+    saveHistory();
+
+}
+
+// Delete complete history
+function clearHistory() {
+
+    if (!confirm("Delete all calculation history?")) return;
+
+    history = [];
+    editingId = null;
+    display.value = "";
+
+    saveHistory();
+
+}
+
+// Initial history display
+showHistory();
+
+</script>
+
+</body>
+</html>
